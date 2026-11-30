@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: >-
+  If you use PLyRWAN in your research or project,
+  please cite this software using the information below.
+
+type: software
+
+title: "PLyRWAN"
+abstract: >-
+    TODO
+
+authors:
+  - family-names: Marcelino
+    given-names: Gabriel Mariano
+
+repository-code: https://github.com/mgm8/plyrwan
+url: https://mgm8.github.io/plyrwan/
+
+doi: 10.5281/zenodo.18202697
+
+license: LGPL-3.0-only
+
+keywords:
+  - LoRaWAN
+  - LoRa
+  - Digital Communications
+  - Signal Processing
+  - Python
