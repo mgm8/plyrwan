@@ -22,4 +22,4 @@
 
 import plyrwan
 
-print(plyerwan.__version__)
+print(plyrwan.__version__)
