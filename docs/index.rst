@@ -1,21 +1,22 @@
-.. PLyRWAN documentation master file, created by
-   sphinx-quickstart on Tue Dec  1 01:01:57 2026.
-   You can adapt this file completely to your liking, but it should at least
-   contain the root `toctree` directive.
+PLyRWAN documentation
+=====================
 
 .. image:: img/logo.jpg
    :width: 400
+   :alt: PLyRWAN
 
-.. note::
-   TODO
+PLyRWAN (Python LoRaWAN Library) aims to make the same packet codec usable
+in a Python script, a network service, and a radio experiment. The current
+package exposes its version. The protocol modules are at the design stage.
 
-Contents
-========
+Start with :doc:`installation` to try the package, or read :doc:`architecture`
+to see where packet processing, session state, and radio I/O belong.
 
 .. toctree::
    :maxdepth: 2
 
    overview
-   modulations
-   usage
    installation
+   usage
+   architecture
+   protocol
