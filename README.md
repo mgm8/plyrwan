@@ -51,7 +51,7 @@ The documentation pages can be built with Sphinx by running the following comman
 
 ## Citing
 
-If you use PyModulation in your academic work or project, you can cite it:
+If you use PLyRWAN in your academic work or project, you can cite it:
 
 ```
 @misc{marcelino2026,
