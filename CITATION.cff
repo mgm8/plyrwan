@@ -7,7 +7,7 @@ type: software
 
 title: "PLyRWAN"
 abstract: >-
-    TODO
+    PLyRWAN (Python LoRaWAN Library) is a Python library for encoding and decoding LoRaWAN packets.
 
 authors:
   - family-names: Marcelino
