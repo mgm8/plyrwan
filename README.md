@@ -30,7 +30,7 @@
 
 This library can be installed directly from the source files:
 
-* ```python setup.py install```
+* ```python -m pip install .```
 
 ## Documentation
 
