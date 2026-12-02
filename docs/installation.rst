@@ -11,7 +11,7 @@
 Installation
 ============
 
-From the repository root, create a Python 3 virtual environment.
+From the repository root, use Python 3.12 or later to create a virtual environment.
 
 .. code-block:: console
 
