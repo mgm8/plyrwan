@@ -25,7 +25,6 @@
 ## Dependencies
 
 * [NumPy](https://numpy.org/)
-* [SciPy](https://scipy.org/)
 
 ## Installing
 
