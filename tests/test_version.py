@@ -20,10 +20,13 @@
 #
 #
 
+"""Test the public PLyRWAN version."""
+
 from importlib.metadata import version
 
 import plyrwan
 
 
 def test_version_matches_installed_distribution() -> None:
+    """Check that the public version matches the installed metadata."""
     assert plyrwan.__version__ == version("plyrwan")

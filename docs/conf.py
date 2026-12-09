@@ -20,6 +20,8 @@
 #
 #
 
+"""Configure the Sphinx build for the PLyRWAN documentation."""
+
 import sys
 from pathlib import Path
 

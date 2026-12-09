@@ -19,3 +19,5 @@
 # along with PLyRWAN library. If not, see <http://www.gnu.org/licenses/>.
 #
 #
+
+"""Tests for the PLyRWAN library."""

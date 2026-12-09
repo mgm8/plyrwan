@@ -20,4 +20,6 @@
 #
 #
 
-from plyrwan.version import __version__
+"""PLyRWAN, the Python LoRaWAN Library."""
+
+from plyrwan.version import __version__ as __version__

@@ -22,17 +22,18 @@
 #
 #
 
+"""Configure PLyRWAN package metadata for setuptools."""
+
+from runpy import run_path
+
 import setuptools
-import os
 
-exec(open('plyrwan/version.py').read())
-
-with open("README.md", "r") as fh:
+with open("README.md") as fh:
     long_description = fh.read()
 
 setuptools.setup(
     name                            = "plyrwan",
-    version                         = __version__,
+    version                         = run_path("plyrwan/version.py")["__version__"],
     author                          = "Gabriel Mariano Marcelino",
     author_email                    = "contact@gabrielmm.com",
     maintainer                      = "Gabriel Mariano Marcelino",
@@ -42,7 +43,11 @@ setuptools.setup(
     description                     = "PLyRWAN library",
     long_description                = long_description,
     long_description_content_type   = "text/markdown",
-    platforms                       = ["Linux", "Windows", "Solaris", "Mac OS-X", "Unix"],
+    platforms                       = ["Linux",
+                                       "Windows",
+                                       "Solaris",
+                                       "Mac OS-X",
+                                       "Unix"],
     classifiers                     = [
         "Development Status :: 2 - Pre-Alpha",
         "Environment :: Console",

@@ -20,6 +20,8 @@
 #
 #
 
+"""Define the PLyRWAN version and project metadata."""
+
 __author__      = "Gabriel Mariano Marcelino"
 __copyright__   = "Copyright The PLyRWAN Contributors"
 __credits__     = ["Gabriel Mariano Marcelino"]

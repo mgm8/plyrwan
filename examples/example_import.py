@@ -20,6 +20,8 @@
 #
 #
 
+"""Print the version exposed by the PLyRWAN package."""
+
 import plyrwan
 
 print(plyrwan.__version__)
