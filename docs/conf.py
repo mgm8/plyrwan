@@ -20,28 +20,33 @@
 #
 #
 
-import sphinx_rtd_theme
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from plyrwan.version import __version__
 
 # Project information
-project = 'PLyRWAN'
-copyright = 'Copyright The PLyRWAN Contributors'
-author = 'PLyRWAN Developers'
-release = 'v0.0.0'
+project = "PLyRWAN"
+copyright = "The PLyRWAN Contributors"
+author = "PLyRWAN Developers"
+version = __version__
+release = __version__
 
 # General configuration
 extensions = [
-    'sphinx_rtd_theme',
+    "sphinx_rtd_theme",
 ]
 
-templates_path = ['_templates']
-exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
+templates_path = ["_templates"]
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 # Options for HTML output
-html_theme = 'sphinx_rtd_theme'
-html_static_path = ['img']
+html_theme = "sphinx_rtd_theme"
+html_static_path = ["img"]
 html_logo = "img/plyrwan.png"
 html_theme_options = {
-    'logo_only': True,
+    "logo_only": True,
 }
 
 # Navigation bar title
