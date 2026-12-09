@@ -36,6 +36,5 @@ Install the documentation extra from the same directory, then build the HTML.
    $ python -m pip install -e ".[docs]"
    $ python -m sphinx -W -b html docs docs/_build/html
 
-Open ``docs/_build/html/index.html`` in a browser. For test development, install
-the ``test`` extra with ``python -m pip install -e ".[test]"`` and run
-``python -m pytest`` from the repository root.
+Open ``docs/_build/html/index.html`` in a browser. See :doc:`development`
+to set up the test environment and run the checks used in CI.
