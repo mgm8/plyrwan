@@ -48,3 +48,31 @@ include = ["plyrwan", "plyrwan.*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "plyrwan.version.__version__" }
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+    "E",    # PEP 8 errors
+    "W",    # PEP 8 warnings
+    "F",    # Pyflakes
+    "I",    # Import sorting
+    "B",    # Bugbear
+    "UP",   # Python upgrade
+    "SIM",  # Code simplification
+    "N",    # Naming conventions
+    "C4",   # Comprehensions
+    "D",    # Docstrings
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.coverage.report]
+include_namespace_packages = true
