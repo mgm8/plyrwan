@@ -31,6 +31,7 @@ import setuptools
 with open("README.md") as fh:
     long_description = fh.read()
 
+# fmt: off
 setuptools.setup(
     name                            = "plyrwan",
     version                         = run_path("plyrwan/version.py")["__version__"],
@@ -68,3 +69,4 @@ setuptools.setup(
     packages                        = setuptools.find_packages(),
     install_requires                = ['numpy'],
 )
+# fmt: on

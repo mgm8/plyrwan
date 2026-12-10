@@ -22,6 +22,7 @@
 
 """Define the PLyRWAN version and project metadata."""
 
+# fmt: off
 __author__      = "Gabriel Mariano Marcelino"
 __copyright__   = "Copyright The PLyRWAN Contributors"
 __credits__     = ["Gabriel Mariano Marcelino"]
@@ -32,3 +33,4 @@ __version__     = "0.0.0"
 __maintainer__  = "Gabriel Mariano Marcelino"
 __email__       = "contact@gabrielmm.com"
 __status__      = "Development"
+# fmt: on
