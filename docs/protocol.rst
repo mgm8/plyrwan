@@ -1,8 +1,38 @@
 LoRaWAN core
 ============
 
-The following components describe the planned core API. The selected LoRaWAN
-revision determines which fields, commands, and cryptographic rules apply.
+Protocol identifiers
+--------------------
+
+Use ``plyrwan.protocol`` to interpret wire fields for LoRaWAN 1.0.4 and 1.1.
+Select the exact L2 revision from the device or session configuration. Both
+revisions use ``Major.R1`` in the low two MHDR bits. An unsupported revision,
+including an earlier 1.0.x release, raises ``ValueError``.
+
+Pass the upper three MHDR bits to ``resolve_mtype(value, version)``.
+For example, the same header has two interpretations:
+
+>>> from plyrwan.protocol import MType, ProtocolVersion, ReservedMType, resolve_mtype
+>>> mhdr = bytes.fromhex("c0")
+>>> bits = mhdr[0] >> 5
+>>> resolve_mtype(bits, ProtocolVersion.V1_0_4) is ReservedMType.RFU
+True
+>>> resolve_mtype(bits, "1.1") is MType.REJOIN_REQUEST
+True
+
+The result's ``.value`` preserves the three-bit integer in both cases.
+Values outside 0 through 7 raise ``ValueError``. The assignments follow
+section 4.2 of the `LoRaWAN 1.0.4 specification
+<https://read.uberflip.com/i/1428395-ts001-1-0-4-lorawan-l2-1-0-4-specification/15>`_
+and the `LoRaWAN 1.1 specification
+<https://read.uberflip.com/i/1428365-lorawan-specification-v1-1/16>`_.
+
+``Major`` represents all four bit patterns, including ``RFU_1`` through
+``RFU_3``. ``Direction.UPLINK`` and ``Direction.DOWNLINK`` provide the Dir
+values used in data-frame cryptography. ``MHDR_SIZE``, ``MIC_SIZE``,
+``DEV_ADDR_SIZE``, ``FCTRL_SIZE``, ``FCNT_SIZE``, and ``FPORT_SIZE`` give
+transmitted widths in octets. ``MAX_FOPTS_SIZE`` is the maximum length of
+the variable FOpts field.
 
 Frames
 ------
