@@ -34,6 +34,29 @@ values used in data-frame cryptography. ``MHDR_SIZE``, ``MIC_SIZE``,
 transmitted widths in octets. ``MAX_FOPTS_SIZE`` is the maximum length of
 the variable FOpts field.
 
+MAC header
+----------
+
+Use ``plyrwan.frames.MHDR`` to construct a header from its fields or inspect
+exactly one wire octet. Both entry points require the L2 revision. Bits 7–5
+carry the message type, bits 4–2 carry RFU, and bits 1–0 carry Major.
+
+>>> from plyrwan.frames import MHDR
+>>> MHDR(MType.UNCONFIRMED_DATA_UP, version="1.0.4").to_bytes().hex()
+'40'
+>>> header = MHDR.from_bytes(bytes.fromhex("54"), version="1.0.4", strict=False)
+>>> header.mtype.name, header.rfu, header.major.name, header.to_bytes().hex()
+('UNCONFIRMED_DATA_UP', 5, 'R1', '54')
+
+Construction and parsing default to strict validation. For standard headers,
+a reserved message type, nonzero RFU, or unsupported Major raises
+``ValueError``. Use ``strict=False`` for capture inspection: this exposes
+reserved values and preserves all eight bits. For example, inspecting
+``0xc0`` yields ``ReservedMType.RFU`` in 1.0.4 and ``MType.REJOIN_REQUEST``
+in 1.1. Proprietary headers retain their five low bits in either mode.
+Field widths, input length, and protocol revision are checked in both modes.
+``from_bytes()`` accepts ``bytes``, ``bytearray``, and ``memoryview``.
+
 Frames
 ------
 
