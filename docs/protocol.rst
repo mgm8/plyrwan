@@ -37,14 +37,33 @@ the variable FOpts field.
 Frames
 ------
 
-The codec will identify Join Request, Join Accept, Rejoin Request, confirmed
-and unconfirmed data in either direction, and Proprietary messages. It will
-serialize message objects to bytes and parse received bytes with length and
-field validation. For a data frame, the inspection path runs from PHYPayload
-through MHDR and MACPayload to FHDR (DevAddr, FCtrl, FCnt, FOpts), optional
-FPort and FRMPayload, and the trailing message integrity code (MIC).
-Binary, hexadecimal, Base64, and JSON representations serve capture, exchange,
-and inspection workflows.
+Use ``plyrwan.frames.PHYPayload`` to inspect the outer structure of a complete
+wire frame or construct one from its components. Supply the device or session
+revision on both paths. For example, inspect the published
+`lora-packet uplink <https://github.com/anthonykirby/lora-packet#readme>`_:
+
+>>> from plyrwan.frames import PHYPayload
+>>> wire = bytes.fromhex("40f17dbe4900020001954378762b11ff0d")
+>>> frame = PHYPayload.from_bytes(wire, version="1.0.4")
+>>> frame.mtype.name, frame.mhdr, frame.body.hex(), frame.mic.hex()
+('UNCONFIRMED_DATA_UP', 64, 'f17dbe490002000195437876', '2b11ff0d')
+>>> PHYPayload(frame.mhdr, frame.body, frame.mic, version=frame.version).to_bytes() == wire
+True
+
+The immutable frame stores the original MHDR octet as an integer. The parser
+accepts ``bytes``, ``bytearray``, and ``memoryview``. The constructor accepts
+the same input types for the body and optional MIC. Data, Join Request, and
+LoRaWAN 1.1 Rejoin Request frames expose the final four octets as ``mic``.
+For an encrypted Join Accept the MIC is inside the ciphertext, so ``body``
+holds the entire encrypted block and ``mic`` is ``None``. Proprietary frames
+also use ``mic=None`` and retain all vendor bytes after the header.
+
+Parsing checks the outer lengths and requires Major R1 for standard frames.
+Reserved MType, unsupported revisions, and invalid envelope lengths raise
+``ValueError``. Invalid input types raise ``TypeError``. The original RFU
+bits are preserved. Recognized frame bodies remain opaque pending their
+field codecs. This structural check requires no keys and leaves the MIC
+unverified, including when a frame is constructed from components.
 
 Cryptography
 ------------

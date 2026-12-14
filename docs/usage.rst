@@ -27,7 +27,7 @@ Planned workflows
 -----------------
 
 The examples below describe inputs and expected results for features under
-development. The package currently exposes no callable packet codec or CLI.
+development. For the available PHYPayload codec and a working example, see :doc:`protocol`.
 
 Inspect a captured uplink
    Start with the captured PHYPayload bytes and the applicable revision.

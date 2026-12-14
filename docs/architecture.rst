@@ -1,7 +1,7 @@
 Library architecture
 ====================
 
-PLyRWAN currently exposes the package version. The diagram shows the planned
+PLyRWAN exposes protocol identifiers and a structural PHYPayload codec. The diagram shows the planned
 architecture for sharing one packet codec across applications, protocol
 entities, and radio integrations.
 
