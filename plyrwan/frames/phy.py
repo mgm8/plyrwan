@@ -23,17 +23,15 @@
 
 from dataclasses import dataclass
 
+from plyrwan.frames.header import MHDR
 from plyrwan.protocol import (
     DEV_ADDR_SIZE,
     FCNT_SIZE,
     FCTRL_SIZE,
     MHDR_SIZE,
     MIC_SIZE,
-    Major,
     MType,
     ProtocolVersion,
-    ReservedMType,
-    resolve_mtype,
 )
 
 _MIN_DATA_BODY = DEV_ADDR_SIZE + FCTRL_SIZE + FCNT_SIZE
@@ -51,12 +49,8 @@ def _message_type(mhdr: int, version: ProtocolVersion) -> MType:
         raise TypeError("MHDR must be an integer")
     if not 0 <= mhdr <= 255:
         raise ValueError("MHDR must fit in one octet")
-    mtype = resolve_mtype(mhdr >> 5, version)
-    if isinstance(mtype, ReservedMType):
-        raise ValueError(f"Reserved MType for LoRaWAN {version}")
-    if mtype is not MType.PROPRIETARY and (mhdr & 0b11) != Major.R1:
-        raise ValueError("Unsupported MHDR Major")
-    return mtype
+    header = MHDR.from_bytes(bytes([mhdr]), version=version, strict=False)
+    return header._frame_type()
 
 
 @dataclass(frozen=True, slots=True, init=False)
