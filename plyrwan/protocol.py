@@ -75,6 +75,7 @@ FCTRL_SIZE = 1
 FCNT_SIZE = 2
 FPORT_SIZE = 1
 MAX_FOPTS_SIZE = 15
+MIN_FHDR_SIZE = DEV_ADDR_SIZE + FCTRL_SIZE + FCNT_SIZE
 
 
 def resolve_mtype(value: int, version: str) -> MType | ReservedMType:
