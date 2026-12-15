@@ -119,6 +119,33 @@ Both FOpts and FRMPayload retain their transmitted bytes. Session counter
 reconstruction, decryption, and command interpretation require additional
 context outside these codecs.
 
+Complete data frames
+--------------------
+
+Use ``DataFrame.from_bytes(wire, version=...)`` for confirmed and unconfirmed
+uplinks and downlinks. It takes the direction from the MHDR message type and
+uses it to interpret FCtrl. The revision comes from the device or session.
+
+>>> from plyrwan.frames import DataFrame
+>>> uplink = DataFrame.from_bytes(bytes.fromhex("40f17dbe4900020001954378762b11ff0d"), version="1.0.4")
+>>> uplink.direction.name, uplink.confirmed, uplink.mac_payload.fport
+('UPLINK', False, 1)
+
+To build a frame, supply an MHDR, a MACPayload and the four wire MIC octets.
+The MHDR and FHDR must agree on revision and direction. In this structural
+example the confirmed downlink requests acknowledgment, while its own ACK bit
+is clear. The MIC is an example value.
+
+>>> mhdr = MHDR(MType.CONFIRMED_DATA_DOWN, version="1.1")
+>>> fhdr = FHDR(dev_addr=0x12345678, fcnt=0x1234, direction=Direction.DOWNLINK, version="1.1")
+>>> downlink = DataFrame(mhdr, MACPayload(fhdr), bytes.fromhex("01020304"))
+>>> downlink.confirmed, downlink.mac_payload.fhdr.ack, downlink.to_bytes().hex()
+(True, False, 'a07856341200341201020304')
+
+Parsing preserves ciphertext and the supplied MIC. Structural validation
+requires no keys and leaves authentication to the caller. Invalid frame
+types, inconsistent components, and truncated fields raise ``ValueError``.
+
 Cryptography
 ------------
 
