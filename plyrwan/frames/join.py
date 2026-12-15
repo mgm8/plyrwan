@@ -26,26 +26,10 @@ from struct import Struct
 
 from plyrwan.frames._wire import _unsigned, _wire_bytes
 from plyrwan.frames.header import MHDR
-from plyrwan.frames.phy import PHYPayload
+from plyrwan.frames.phy import PHYPayload, _check_header, _read_frame
 from plyrwan.protocol import MIC_SIZE, MType, ProtocolVersion
 
 _REQUEST = Struct("<QQH")
-
-
-def _check_header(mhdr: MHDR, expected: MType) -> None:
-    if not isinstance(mhdr, MHDR):
-        raise TypeError("Expected an MHDR")
-    if mhdr._frame_type() is not expected:
-        raise ValueError(f"Expected {expected.name} message type")
-
-
-def _read_join(
-    data: bytes | bytearray | memoryview, version: str, expected: MType
-) -> tuple[MHDR, PHYPayload]:
-    phy = PHYPayload.from_bytes(data, version=version)
-    if phy.mtype is not expected:
-        raise ValueError(f"Expected {expected.name} message type")
-    return MHDR.from_bytes(bytes([phy.mhdr]), version=version, strict=False), phy
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,7 +58,7 @@ class JoinRequest:
         cls, data: bytes | bytearray | memoryview, *, version: str
     ) -> "JoinRequest":
         """Read a 23-octet Join Request using the selected revision."""
-        mhdr, phy = _read_join(data, version, MType.JOIN_REQUEST)
+        mhdr, phy = _read_frame(data, version, MType.JOIN_REQUEST)
         join_eui, dev_eui, dev_nonce = _REQUEST.unpack(phy.body)
         assert phy.mic is not None  # PHYPayload validates the Join Request envelope.
         return cls(mhdr, join_eui, dev_eui, dev_nonce, phy.mic)
@@ -105,7 +89,7 @@ class JoinAccept:
         cls, data: bytes | bytearray | memoryview, *, version: str
     ) -> "JoinAccept":
         """Read a complete frame while preserving all encrypted octets."""
-        mhdr, phy = _read_join(data, version, MType.JOIN_ACCEPT)
+        mhdr, phy = _read_frame(data, version, MType.JOIN_ACCEPT)
         return cls(mhdr, phy.body)
 
     def to_bytes(self) -> bytes:

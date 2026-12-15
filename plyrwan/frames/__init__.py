@@ -29,3 +29,5 @@ from plyrwan.frames.join import JoinAccept as JoinAccept
 from plyrwan.frames.join import JoinAcceptPayload as JoinAcceptPayload
 from plyrwan.frames.join import JoinRequest as JoinRequest
 from plyrwan.frames.phy import PHYPayload as PHYPayload
+from plyrwan.frames.proprietary import ProprietaryFrame as ProprietaryFrame
+from plyrwan.frames.rejoin import RejoinRequest as RejoinRequest

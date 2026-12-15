@@ -190,6 +190,39 @@ RXDelay codes 0 through 15. See the DLSettings layouts in
 and `LoRaWAN 1.1 §6.2
 <https://read.uberflip.com/i/1428365-lorawan-specification-v1-1/53>`_.
 
+Rejoin Request
+--------------
+
+Use ``RejoinRequest`` for LoRaWAN 1.1. Types 0 and 2 carry a three-octet
+``net_id`` and use RJcount0. Type 1 carries an eight-octet ``join_eui`` and
+uses RJcount1. In each case ``rj_count`` holds the transmitted 16-bit counter.
+Supply the four MIC octets in wire order. Decoding leaves the MIC unverified.
+
+>>> from plyrwan.frames import RejoinRequest
+>>> request = RejoinRequest(mhdr=MHDR(MType.REJOIN_REQUEST, version="1.1"),
+...                         rejoin_type=0, net_id=0x123456, dev_eui=0x1122334455667788,
+...                         rj_count=0xabcd, mic=bytes.fromhex("aabbccdd"))
+>>> request.to_bytes().hex()
+'c0005634128877665544332211cdabaabbccdd'
+>>> RejoinRequest.from_bytes(request.to_bytes(), version="1.1") == request
+True
+
+The complete frame is 19 octets for types 0 and 2, or 24 for type 1.
+Unsupported subtypes, incorrect lengths and Rejoin in 1.0.4 raise
+``ValueError``. See LoRaWAN 1.1 sections 6.2.4.1 and 6.2.4.2.
+
+Proprietary frames
+------------------
+
+Use ``ProprietaryFrame`` in either revision to preserve every octet following
+the header in ``body``, including any vendor-defined trailer. The five lower
+header bits are preserved. The vendor defines the body format.
+
+>>> from plyrwan.frames import ProprietaryFrame
+>>> frame = ProprietaryFrame.from_bytes(bytes.fromhex("ff 12 34"), version="1.0.4")
+>>> frame.body.hex(), ProprietaryFrame(frame.mhdr, frame.body).to_bytes().hex()
+('1234', 'ff1234')
+
 Cryptography
 ------------
 
