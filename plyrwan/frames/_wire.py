@@ -26,3 +26,10 @@ def _wire_bytes(value: bytes | bytearray | memoryview) -> bytes:
     if not isinstance(value, (bytes, bytearray, memoryview)):
         raise TypeError("Expected bytes, bytearray, or memoryview")
     return bytes(value)
+
+
+def _unsigned(value: int, maximum: int, name: str) -> None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer")
+    if not 0 <= value <= maximum:
+        raise ValueError(f"{name} must be between 0 and {maximum}")
