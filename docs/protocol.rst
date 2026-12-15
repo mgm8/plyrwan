@@ -84,9 +84,40 @@ also use ``mic=None`` and retain all vendor bytes after the header.
 Parsing checks the outer lengths and requires Major R1 for standard frames.
 Reserved MType, unsupported revisions, and invalid envelope lengths raise
 ``ValueError``. Invalid input types raise ``TypeError``. The original RFU
-bits are preserved. Recognized frame bodies remain opaque pending their
-field codecs. This structural check requires no keys and leaves the MIC
+bits are preserved. Use the data codecs below to inspect a data-frame body. This structural check requires no keys and leaves the MIC
 unverified, including when a frame is constructed from components.
+
+Data-frame header and MACPayload
+--------------------------------
+
+Use ``MACPayload.from_bytes()`` on the data frame above. Supply the direction
+from its message type and the session revision. Both LoRaWAN 1.0.4 and 1.1
+use the field layout in section 4.3 of their respective specifications.
+
+>>> from plyrwan.frames import FHDR, MACPayload
+>>> from plyrwan.protocol import Direction
+>>> payload = MACPayload.from_bytes(frame.body, direction=Direction.UPLINK, version=frame.version)
+>>> hex(payload.fhdr.dev_addr), payload.fhdr.fcnt, payload.fport, payload.frm_payload.hex()
+('0x49be7df1', 2, 1, '95437876')
+>>> header = FHDR(dev_addr=0x49be7df1, fcnt=2, direction=Direction.UPLINK, version="1.0.4")
+>>> MACPayload(header, 1, bytes.fromhex("95437876")).to_bytes() == frame.body
+True
+
+``FHDR.from_bytes()`` accepts exactly one header. It reads DevAddr and the
+16-bit transmitted FCnt in little-endian order. Both parsers accept bytes,
+bytearray, or memoryview. The immutable header exposes ``fctrl``, ``fopts_len``,
+``fopts``, and individual flags. Set ``adr`` and ``ack`` in either direction,
+``adr_ack_req`` and ``class_b`` on uplinks, and ``f_pending`` on downlinks.
+New downlinks set the reserved bit to zero. A received downlink preserves
+that bit when serialized. Construction derives FOptsLen from up to 15 FOpts
+octets; decoding checks that the declared options fit in the input.
+
+An absent FPort is represented by ``None``. An explicit port is preserved
+even if no payload octets follow. A nonempty FRMPayload requires a port.
+Port zero carries MAC commands and is invalid with nonempty FOpts.
+Both FOpts and FRMPayload retain their transmitted bytes. Session counter
+reconstruction, decryption, and command interpretation require additional
+context outside these codecs.
 
 Cryptography
 ------------
