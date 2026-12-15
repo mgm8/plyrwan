@@ -46,7 +46,7 @@ jobs:
         run: python -m pytest tests/ --cov=plyrwan --cov-fail-under=80 --cov-report=term-missing --cov-report=xml:coverage.xml
       - name: Run codec examples
         run: |
-          python examples/frame_codec.py
+          python examples/example_frame_codec.py
           python -m doctest docs/protocol.rst
       - name: Upload coverage report
         uses: actions/upload-artifact@v4

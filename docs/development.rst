@@ -56,7 +56,7 @@ build the guide and treat Sphinx warnings as errors.
 
 .. code-block:: console
 
-   $ python examples/frame_codec.py
+   $ python examples/example_frame_codec.py
    $ python -m doctest docs/protocol.rst
    $ python -m sphinx -W -b html docs docs/_build/html
 
