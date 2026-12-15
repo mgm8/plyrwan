@@ -111,3 +111,19 @@ class PHYPayload:
     def to_bytes(self) -> bytes:
         """Serialize the original MHDR, body, and any visible MIC in wire order."""
         return bytes([self.mhdr]) + self.body + (self.mic or b"")
+
+
+def _check_header(mhdr: MHDR, expected: MType) -> None:
+    if not isinstance(mhdr, MHDR):
+        raise TypeError("Expected an MHDR")
+    if mhdr._frame_type() is not expected:
+        raise ValueError(f"Expected {expected.name} message type")
+
+
+def _read_frame(
+    data: bytes | bytearray | memoryview, version: str, expected: MType
+) -> tuple[MHDR, PHYPayload]:
+    phy = PHYPayload.from_bytes(data, version=version)
+    if phy.mtype is not expected:
+        raise ValueError(f"Expected {expected.name} message type")
+    return MHDR.from_bytes(bytes([phy.mhdr]), version=version, strict=False), phy
