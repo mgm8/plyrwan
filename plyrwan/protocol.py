@@ -24,12 +24,24 @@
 
 from enum import Enum, IntEnum, StrEnum
 
+from plyrwan.exceptions import (
+    InvalidFieldError,
+    InvalidInputTypeError,
+    UnsupportedProtocolError,
+)
+
 
 class ProtocolVersion(StrEnum):
     """LoRaWAN L2 revision selected by the caller."""
 
     V1_0_4 = "1.0.4"
     V1_1 = "1.1"
+
+    @classmethod
+    def _missing_(cls, value: object) -> None:
+        if not isinstance(value, str):
+            raise InvalidInputTypeError("Protocol revision must be a string")
+        raise UnsupportedProtocolError("Supported LoRaWAN revisions are 1.0.4 and 1.1")
 
 
 class Major(IntEnum):
@@ -82,7 +94,9 @@ def resolve_mtype(value: int, version: str) -> MType | ReservedMType:
     """Interpret the three MHDR type bits using the caller's LoRaWAN revision."""
     revision = ProtocolVersion(version)
     if isinstance(value, bool) or not isinstance(value, int):
-        raise TypeError("MType must be an integer")
+        raise InvalidInputTypeError("MType must be an integer")
+    if not 0 <= value <= 7:
+        raise InvalidFieldError("MType must fit in three bits")
     message_type = MType(value)
     if revision is ProtocolVersion.V1_0_4 and message_type is MType.REJOIN_REQUEST:
         return ReservedMType.RFU

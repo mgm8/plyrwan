@@ -23,7 +23,12 @@
 
 from dataclasses import dataclass
 
-from plyrwan.frames._wire import _wire_bytes
+from plyrwan.exceptions import (
+    FrameLengthError,
+    InvalidFieldError,
+    InvalidInputTypeError,
+)
+from plyrwan.frames._wire import _mic_bytes, _unsigned, _wire_bytes
 from plyrwan.frames.header import MHDR
 from plyrwan.protocol import (
     MHDR_SIZE,
@@ -36,12 +41,9 @@ from plyrwan.protocol import (
 _OPAQUE_TAIL = (MType.JOIN_ACCEPT, MType.PROPRIETARY)
 
 
-def _message_type(mhdr: int, version: ProtocolVersion) -> MType:
-    if isinstance(mhdr, bool) or not isinstance(mhdr, int):
-        raise TypeError("MHDR must be an integer")
-    if not 0 <= mhdr <= 255:
-        raise ValueError("MHDR must fit in one octet")
-    header = MHDR.from_bytes(bytes([mhdr]), version=version, strict=False)
+def _message_type(mhdr: int, version: ProtocolVersion, strict: bool = False) -> MType:
+    _unsigned(mhdr, 255, "MHDR")
+    header = MHDR.from_bytes(bytes([mhdr]), version=version, strict=strict)
     return header._frame_type()
 
 
@@ -67,25 +69,33 @@ class PHYPayload:
         revision = ProtocolVersion(version)
         mtype = _message_type(mhdr, revision)
         body_bytes = _wire_bytes(body)
-        mic_bytes = None if mic is None else _wire_bytes(mic)
         if mtype in _OPAQUE_TAIL:
-            if mic_bytes is not None:
-                raise ValueError("This frame has no separate MIC")
-        elif mic_bytes is None or len(mic_bytes) != MIC_SIZE:
-            raise ValueError("Expected a four-octet MIC")
+            if mic is not None:
+                if not isinstance(mic, (bytes, bytearray, memoryview)):
+                    raise InvalidInputTypeError(
+                        "MIC requires bytes, bytearray, or memoryview"
+                    )
+                raise InvalidFieldError("This frame has no separate MIC")
+            mic_bytes = None
+        else:
+            if mic is None:
+                raise FrameLengthError("Expected a four-octet MIC")
+            mic_bytes = _mic_bytes(mic)
 
         # Activation message envelope sizes, TS001-1.0.4 and LoRaWAN 1.1 §6.2.
         if mtype is MType.JOIN_REQUEST:
             if len(body_bytes) != 18:
-                raise ValueError("Join Request requires an 18-octet body")
+                raise FrameLengthError("Join Request requires an 18-octet body")
         elif mtype is MType.JOIN_ACCEPT:
             if len(body_bytes) not in (16, 32):
-                raise ValueError("Join Accept requires 16 or 32 encrypted octets")
+                raise FrameLengthError("Join Accept requires 16 or 32 encrypted octets")
         elif mtype is MType.REJOIN_REQUEST:
             if len(body_bytes) not in (14, 19):
-                raise ValueError("Rejoin Request requires a 14- or 19-octet body")
+                raise FrameLengthError("Rejoin Request requires a 14- or 19-octet body")
         elif mtype is not MType.PROPRIETARY and len(body_bytes) < MIN_FHDR_SIZE:
-            raise ValueError("Data frame is too short for the mandatory FHDR fields")
+            raise FrameLengthError(
+                "Data frame is too short for the mandatory FHDR fields"
+            )
 
         object.__setattr__(self, "mhdr", mhdr)
         object.__setattr__(self, "body", body_bytes)
@@ -95,17 +105,17 @@ class PHYPayload:
 
     @classmethod
     def from_bytes(
-        cls, data: bytes | bytearray | memoryview, *, version: str
+        cls, data: bytes | bytearray | memoryview, *, version: str, strict: bool = False
     ) -> "PHYPayload":
         """Read a complete PHYPayload with the revision supplied by the caller."""
         wire = _wire_bytes(data)
         if not wire:
-            raise ValueError("Missing MHDR")
+            raise FrameLengthError("Missing MHDR")
         mhdr = wire[0]
-        if _message_type(mhdr, ProtocolVersion(version)) in _OPAQUE_TAIL:
+        if _message_type(mhdr, ProtocolVersion(version), strict) in _OPAQUE_TAIL:
             return cls(mhdr, wire[MHDR_SIZE:], version=version)
         if len(wire) < MHDR_SIZE + MIC_SIZE:
-            raise ValueError("Frame is too short for a four-octet MIC")
+            raise FrameLengthError("Frame is too short for a four-octet MIC")
         return cls(mhdr, wire[MHDR_SIZE:-MIC_SIZE], wire[-MIC_SIZE:], version=version)
 
     def to_bytes(self) -> bytes:
@@ -115,15 +125,15 @@ class PHYPayload:
 
 def _check_header(mhdr: MHDR, expected: MType) -> None:
     if not isinstance(mhdr, MHDR):
-        raise TypeError("Expected an MHDR")
+        raise InvalidInputTypeError("Expected an MHDR")
     if mhdr._frame_type() is not expected:
-        raise ValueError(f"Expected {expected.name} message type")
+        raise InvalidFieldError(f"Expected {expected.name} message type")
 
 
 def _read_frame(
-    data: bytes | bytearray | memoryview, version: str, expected: MType
+    data: bytes | bytearray | memoryview, version: str, expected: MType, strict: bool
 ) -> tuple[MHDR, PHYPayload]:
-    phy = PHYPayload.from_bytes(data, version=version)
+    phy = PHYPayload.from_bytes(data, version=version, strict=strict)
     if phy.mtype is not expected:
-        raise ValueError(f"Expected {expected.name} message type")
-    return MHDR.from_bytes(bytes([phy.mhdr]), version=version, strict=False), phy
+        raise InvalidFieldError(f"Expected {expected.name} message type")
+    return MHDR.from_bytes(bytes([phy.mhdr]), version=version, strict=strict), phy

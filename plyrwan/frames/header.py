@@ -23,6 +23,12 @@
 
 from dataclasses import dataclass
 
+from plyrwan.exceptions import (
+    InvalidFieldError,
+    InvalidInputTypeError,
+    UnsupportedProtocolError,
+)
+from plyrwan.frames._wire import _unsigned, _wire_bytes
 from plyrwan.protocol import (
     MHDR_SIZE,
     Major,
@@ -54,27 +60,23 @@ class MHDR:
         """Build a header from field values for the selected revision."""
         revision = ProtocolVersion(version)
         message_type = resolve_mtype(mtype, revision)
-        if isinstance(rfu, bool) or not isinstance(rfu, int):
-            raise TypeError("RFU must be an integer")
-        if not 0 <= rfu <= 7:
-            raise ValueError("RFU must fit in three bits")
-        if isinstance(major, bool) or not isinstance(major, int):
-            raise TypeError("Major must be an integer")
+        _unsigned(rfu, 7, "RFU")
+        _unsigned(major, 3, "Major")
         if not isinstance(strict, bool):
-            raise TypeError("strict must be a boolean")
+            raise InvalidInputTypeError("strict must be a boolean")
         object.__setattr__(self, "mtype", message_type)
         object.__setattr__(self, "rfu", rfu)
         object.__setattr__(self, "major", Major(major))
         object.__setattr__(self, "version", revision)
         if strict and self._frame_type() is not MType.PROPRIETARY and rfu:
-            raise ValueError("RFU must be zero in a standard MHDR")
+            raise InvalidFieldError("RFU must be zero in a standard MHDR")
 
     def _frame_type(self) -> MType:
         """Return a type supported for full-frame dispatch, allowing received RFU."""
         if isinstance(self.mtype, ReservedMType):
-            raise ValueError(f"Reserved MType for LoRaWAN {self.version}")
+            raise UnsupportedProtocolError(f"Reserved MType for LoRaWAN {self.version}")
         if self.mtype is not MType.PROPRIETARY and self.major is not Major.R1:
-            raise ValueError("Unsupported MHDR Major")
+            raise UnsupportedProtocolError("Unsupported MHDR Major")
         return self.mtype
 
     @classmethod
@@ -82,12 +84,8 @@ class MHDR:
         cls, data: bytes | bytearray | memoryview, *, version: str, strict: bool = True
     ) -> "MHDR":
         """Decode exactly one octet, preserving reserved values when strict is false."""
-        if not isinstance(data, (bytes, bytearray, memoryview)):
-            raise TypeError("Expected bytes, bytearray, or memoryview")
-        view = memoryview(data)
-        if view.nbytes != MHDR_SIZE:
-            raise ValueError("MHDR must be exactly one octet")
-        octet = view.tobytes()[0]
+        wire = _wire_bytes(data, size=MHDR_SIZE, field="MHDR")
+        octet = wire[0]
         return cls(
             octet >> 5,
             rfu=(octet >> 2) & 0b111,

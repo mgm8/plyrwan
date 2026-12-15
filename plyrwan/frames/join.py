@@ -24,10 +24,11 @@
 from dataclasses import dataclass
 from struct import Struct
 
-from plyrwan.frames._wire import _unsigned, _wire_bytes
+from plyrwan.exceptions import FrameLengthError
+from plyrwan.frames._wire import _mic_bytes, _unsigned, _wire_bytes
 from plyrwan.frames.header import MHDR
 from plyrwan.frames.phy import PHYPayload, _check_header, _read_frame
-from plyrwan.protocol import MIC_SIZE, MType, ProtocolVersion
+from plyrwan.protocol import MType, ProtocolVersion
 
 _REQUEST = Struct("<QQH")
 
@@ -48,17 +49,14 @@ class JoinRequest:
         _unsigned(self.join_eui, 2**64 - 1, "JoinEUI")
         _unsigned(self.dev_eui, 2**64 - 1, "DevEUI")
         _unsigned(self.dev_nonce, 0xFFFF, "DevNonce")
-        mic = _wire_bytes(self.mic)
-        if len(mic) != MIC_SIZE:
-            raise ValueError("Expected a four-octet MIC")
-        object.__setattr__(self, "mic", mic)
+        object.__setattr__(self, "mic", _mic_bytes(self.mic))
 
     @classmethod
     def from_bytes(
-        cls, data: bytes | bytearray | memoryview, *, version: str
+        cls, data: bytes | bytearray | memoryview, *, version: str, strict: bool = False
     ) -> "JoinRequest":
         """Read a 23-octet Join Request using the selected revision."""
-        mhdr, phy = _read_frame(data, version, MType.JOIN_REQUEST)
+        mhdr, phy = _read_frame(data, version, MType.JOIN_REQUEST, strict)
         join_eui, dev_eui, dev_nonce = _REQUEST.unpack(phy.body)
         assert phy.mic is not None  # PHYPayload validates the Join Request envelope.
         return cls(mhdr, join_eui, dev_eui, dev_nonce, phy.mic)
@@ -86,10 +84,10 @@ class JoinAccept:
 
     @classmethod
     def from_bytes(
-        cls, data: bytes | bytearray | memoryview, *, version: str
+        cls, data: bytes | bytearray | memoryview, *, version: str, strict: bool = False
     ) -> "JoinAccept":
         """Read a complete frame while preserving all encrypted octets."""
-        mhdr, phy = _read_frame(data, version, MType.JOIN_ACCEPT)
+        mhdr, phy = _read_frame(data, version, MType.JOIN_ACCEPT, strict)
         return cls(mhdr, phy.body)
 
     def to_bytes(self) -> bytes:
@@ -124,7 +122,7 @@ class JoinAcceptPayload:
         _unsigned(self.rx_delay, 0x0F, "RXDelay")
         cf_list = _wire_bytes(self.cf_list)
         if len(cf_list) not in (0, 16):
-            raise ValueError("CFList must be absent or exactly 16 octets")
+            raise FrameLengthError("CFList must be absent or exactly 16 octets")
         object.__setattr__(self, "cf_list", cf_list)
 
     @property
@@ -151,7 +149,7 @@ class JoinAcceptPayload:
         """Read exactly 12 or 28 plaintext octets, excluding the MIC."""
         wire = _wire_bytes(data)
         if len(wire) not in (12, 28):
-            raise ValueError("Expected 12 or 28 plaintext payload octets")
+            raise FrameLengthError("Expected 12 or 28 plaintext payload octets")
         return cls(
             version=version,
             join_nonce=int.from_bytes(wire[:3], "little"),

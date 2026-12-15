@@ -25,6 +25,7 @@
 import pytest
 
 from plyrwan import protocol
+from plyrwan.exceptions import UnsupportedProtocolError
 from plyrwan.protocol import (
     Direction,
     Major,
@@ -59,7 +60,7 @@ def test_protocol_versions() -> None:
     """Require the exact revision identifier even for common message types."""
     assert ProtocolVersion("1.0.4") is ProtocolVersion.V1_0_4
     assert ProtocolVersion("1.1") is ProtocolVersion.V1_1
-    with pytest.raises(ValueError, match=r"1\.0\.3"):
+    with pytest.raises(UnsupportedProtocolError):
         resolve_mtype(0, "1.0.3")
 
 

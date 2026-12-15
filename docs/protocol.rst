@@ -223,6 +223,46 @@ header bits are preserved. The vendor defines the body format.
 >>> frame.body.hex(), ProprietaryFrame(frame.mhdr, frame.body).to_bytes().hex()
 ('1234', 'ff1234')
 
+Structural validation and errors
+--------------------------------
+
+Catch ``plyrwan.exceptions.ProtocolError`` to handle structural codec failures.
+The following subclasses let callers distinguish the cause without parsing
+the message.
+
+* ``InvalidInputTypeError`` (also a ``TypeError``) identifies an incorrect Python
+  argument type or an unreadable buffer.
+* ``FrameLengthError`` (also a ``ValueError``) identifies missing, truncated or
+  oversized fields, including an incorrect MIC width.
+* ``InvalidFieldError`` (also a ``ValueError``) identifies out-of-range values,
+  incompatible fields and reserved bits rejected by strict validation.
+* ``UnsupportedProtocolError`` (also a ``ValueError``) identifies unsupported
+  protocol revisions, header versions and reserved message types or subtypes.
+
+``MHDR.from_bytes()`` defaults to strict parsing. Complete frame readers,
+``PHYPayload.from_bytes()``, ``FHDR.from_bytes()`` and ``MACPayload.from_bytes()``
+default to ``strict=False`` for capture inspection. Pass ``strict=True`` to
+check the reserved bits in standard MHDR and downlink FCtrl fields at the
+layers the selected reader decodes. For example, ``PHYPayload`` checks the
+envelope, while ``DataFrame`` also checks the FHDR inside it.
+
+>>> from plyrwan.exceptions import InvalidFieldError
+>>> capture = bytes.fromhex("44 01020304 00 0000 deadbeef")
+>>> try:
+...     DataFrame.from_bytes(capture, version="1.1", strict=True)
+... except InvalidFieldError as error:
+...     print(error)
+RFU must be zero in a standard MHDR
+>>> DataFrame.from_bytes(capture, version="1.1", strict=False).to_bytes() == capture
+True
+
+Both modes check field boundaries and preserve proprietary header bits.
+Only standalone MHDR inspection can expose a reserved message type or
+unsupported standard Major. Full frame readers require a known layout.
+The plaintext Join Accept payload reader always validates its field ranges
+for the selected revision. Error messages identify structural problems and
+omit payload and MIC contents. Authentication requires separate verification.
+
 Cryptography
 ------------
 
