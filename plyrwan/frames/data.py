@@ -19,18 +19,22 @@
 # along with PLyRWAN library. If not, see <http://www.gnu.org/licenses/>.
 #
 
-"""LoRaWAN 1.0.4 and 1.1 data MACPayload codecs (section 4.3)."""
+"""LoRaWAN 1.0.4 and 1.1 data frame and MACPayload codecs."""
 
 from dataclasses import dataclass, field
 
 from plyrwan.frames._wire import _wire_bytes
+from plyrwan.frames.header import MHDR
+from plyrwan.frames.phy import PHYPayload
 from plyrwan.protocol import (
     DEV_ADDR_SIZE,
     FCNT_SIZE,
     FCTRL_SIZE,
     MAX_FOPTS_SIZE,
+    MIC_SIZE,
     MIN_FHDR_SIZE,
     Direction,
+    MType,
     ProtocolVersion,
 )
 
@@ -174,3 +178,64 @@ class MACPayload:
         """Serialize the header and any port and payload octets."""
         port = b"" if self.fport is None else bytes([self.fport])
         return self.fhdr.to_bytes() + port + self.frm_payload
+
+
+def _data_direction(mtype: MType) -> Direction:
+    if mtype in (MType.UNCONFIRMED_DATA_UP, MType.CONFIRMED_DATA_UP):
+        return Direction.UPLINK
+    if mtype in (MType.UNCONFIRMED_DATA_DOWN, MType.CONFIRMED_DATA_DOWN):
+        return Direction.DOWNLINK
+    raise ValueError("Expected a data message type")
+
+
+@dataclass(frozen=True, slots=True)
+class DataFrame:
+    """Complete data frame with an opaque MIC (LoRaWAN 1.0.4 and 1.1, §4)."""
+
+    mhdr: MHDR
+    mac_payload: MACPayload
+    mic: bytes
+
+    def __post_init__(self) -> None:
+        """Check that the header and payload describe the same frame."""
+        if not isinstance(self.mhdr, MHDR) or not isinstance(
+            self.mac_payload, MACPayload
+        ):
+            raise TypeError("Expected an MHDR and a MACPayload")
+        fhdr = self.mac_payload.fhdr
+        if self.direction is not fhdr.direction:
+            raise ValueError("FHDR direction conflicts with MHDR message type")
+        if self.mhdr.version != fhdr.version:
+            raise ValueError("MHDR and FHDR protocol revisions differ")
+        mic = _wire_bytes(self.mic)
+        if len(mic) != MIC_SIZE:
+            raise ValueError("Expected a four-octet MIC")
+        object.__setattr__(self, "mic", mic)
+
+    @property
+    def direction(self) -> Direction:
+        """Return the direction specified by the MHDR message type."""
+        return _data_direction(self.mhdr._frame_type())
+
+    @property
+    def confirmed(self) -> bool:
+        """Return whether this frame requests acknowledgment (section 4.2.1)."""
+        return self.mhdr.mtype in (MType.CONFIRMED_DATA_UP, MType.CONFIRMED_DATA_DOWN)
+
+    @classmethod
+    def from_bytes(
+        cls, data: bytes | bytearray | memoryview, *, version: str
+    ) -> "DataFrame":
+        """Read a wire frame using its message type to interpret the MACPayload."""
+        phy = PHYPayload.from_bytes(data, version=version)
+        direction = _data_direction(phy.mtype)
+        mhdr = MHDR.from_bytes(bytes([phy.mhdr]), version=phy.version, strict=False)
+        payload = MACPayload.from_bytes(
+            phy.body, direction=direction, version=phy.version
+        )
+        assert phy.mic is not None  # PHYPayload requires a visible MIC for data frames.
+        return cls(mhdr, payload, phy.mic)
+
+    def to_bytes(self) -> bytes:
+        """Serialize MHDR, MACPayload and the supplied MIC in wire order."""
+        return self.mhdr.to_bytes() + self.mac_payload.to_bytes() + self.mic
