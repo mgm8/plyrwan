@@ -28,7 +28,7 @@ __copyright__   = "Copyright The PLyRWAN Contributors"
 __credits__     = ["Gabriel Mariano Marcelino"]
 __license__     = "LGPLv3"
 # x-release-please-start-version
-__version__     = "0.0.0"
+__version__     = "0.1.0"
 # x-release-please-end
 __maintainer__  = "Gabriel Mariano Marcelino"
 __email__       = "contact@gabrielmm.com"
