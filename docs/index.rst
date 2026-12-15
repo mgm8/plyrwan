@@ -5,12 +5,10 @@ PLyRWAN documentation
    :width: 400
    :alt: PLyRWAN
 
-PLyRWAN (Python LoRaWAN Library) aims to make the same packet codec usable
-in a Python script, a network service, and a radio experiment. The current
-package exposes its version. The protocol modules are at the design stage.
-
-Start with :doc:`installation` to try the package, or read :doc:`architecture`
-to see where packet processing, session state, and radio I/O belong.
+PLyRWAN builds and inspects LoRaWAN 1.0.4 and 1.1 wire frames in Python.
+Start with :doc:`installation` and :doc:`usage` to construct and decode an
+uplink. See :doc:`protocol` for the public codec API and :doc:`codec-validation`
+for supported frame types and the tests that verify them.
 
 .. toctree::
    :maxdepth: 2
@@ -20,4 +18,5 @@ to see where packet processing, session state, and radio I/O belong.
    usage
    architecture
    protocol
+   codec-validation
    development

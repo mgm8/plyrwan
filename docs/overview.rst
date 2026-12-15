@@ -19,8 +19,8 @@ clocks and transports.
 Compatibility targets
 ---------------------
 
-These targets guide development. Protocol support and interoperability await
-implementation and validation.
+See :doc:`codec-validation` for implemented frame formats and revision coverage.
+The other targets below guide future releases.
 
 .. list-table::
    :header-rows: 1

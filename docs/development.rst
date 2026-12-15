@@ -40,12 +40,27 @@ of a single test module to focus on that change.
    $ python -m pytest tests/
 
 To reproduce the coverage workflow, run the suite with pytest-cov enabled.
-The terminal report lists missed lines in ``plyrwan``. CI uploads the
+Coverage below 80% fails the check. The terminal report lists missed lines
+in ``plyrwan``. CI uploads the
 generated ``coverage.xml`` as the ``coverage-report`` artifact.
 
 .. code-block:: console
 
-   $ python -m pytest tests/ --cov=plyrwan --cov-report=term-missing --cov-report=xml:coverage.xml
+   $ python -m pytest tests/ --cov=plyrwan --cov-fail-under=80 --cov-report=term-missing --cov-report=xml:coverage.xml
+
+Verify the codec examples and release documentation
+---------------------------------------------------
+
+Run the same offline examples as CI. With the documentation extra installed,
+build the guide and treat Sphinx warnings as errors.
+
+.. code-block:: console
+
+   $ python examples/frame_codec.py
+   $ python -m doctest docs/protocol.rst
+   $ python -m sphinx -W -b html docs docs/_build/html
+
+See :doc:`codec-validation` for the v0.1.0 exit criteria and test matrix.
 
 Check code style and types
 --------------------------
