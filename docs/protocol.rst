@@ -223,6 +223,49 @@ header bits are preserved. The vendor defines the body format.
 >>> frame.body.hex(), ProprietaryFrame(frame.mhdr, frame.body).to_bytes().hex()
 ('1234', 'ff1234')
 
+Complete frame serialization
+----------------------------
+
+Use ``plyrwan.frames.serialization`` to exchange complete frames. The readers
+return a concrete frame such as ``JoinRequest`` or ``DataFrame``, selected from
+the MHDR. Supply ``version`` to ``from_bytes()``, ``from_hex()`` and
+``from_base64()``. The JSON reader obtains it from the document. All four
+readers accept ``strict=True`` for the structural checks described below.
+
+>>> from plyrwan.frames import serialization
+>>> packet = serialization.from_bytes(bytes.fromhex("ff1234"), version="1.0.4")
+>>> serialization.to_hex(packet), serialization.to_base64(packet)
+('ff1234', '/xI0')
+>>> serialization.from_base64('/xI0', version="1.0.4") == packet
+True
+>>> serialization.from_hex('FF1234', version="1.0.4") == packet
+True
+>>> document = serialization.to_json(packet)
+>>> document
+'{"lorawan_version": "1.0.4", "mtype": "PROPRIETARY", "phy_payload_hex": "ff1234"}'
+>>> serialization.to_bytes(serialization.from_json(document)).hex()
+'ff1234'
+
+Export accepts concrete complete frames and ``PHYPayload`` envelopes.
+Import validates the body using the selected concrete codec. Hex output uses
+lowercase digits. Hex input accepts contiguous digit pairs in either case.
+Base64 uses the standard alphabet with canonical padding and no whitespace.
+
+The JSON schema is provisional before v1.0.0. Each document is an object
+with exactly three required string fields. Field order is immaterial.
+Missing, unknown and duplicate fields are rejected.
+
+* ``lorawan_version`` selects ``1.0.4`` or ``1.1``.
+* ``mtype`` is the case-sensitive ``MType`` enum name and must match the MHDR.
+* ``phy_payload_hex`` contains the complete wire image, including the MHDR
+  and any transmitted MIC or vendor trailer. This field preserves ciphertext,
+  leading zeros and any reserved bits accepted during inspection.
+
+Malformed encodings and invalid document fields raise ``InvalidFieldError``.
+Incorrect Python argument types raise ``InvalidInputTypeError``. Once decoded,
+wire bytes undergo the same revision and length checks as binary input.
+Exports contain only transmitted bytes and protocol metadata.
+
 Structural validation and errors
 --------------------------------
 
