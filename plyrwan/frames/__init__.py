@@ -21,6 +21,7 @@
 
 """Public LoRaWAN wire-frame interfaces."""
 
+from plyrwan.frames import serialization as serialization
 from plyrwan.frames.data import FHDR as FHDR
 from plyrwan.frames.data import DataFrame as DataFrame
 from plyrwan.frames.data import MACPayload as MACPayload
