@@ -25,4 +25,7 @@ from plyrwan.frames.data import FHDR as FHDR
 from plyrwan.frames.data import DataFrame as DataFrame
 from plyrwan.frames.data import MACPayload as MACPayload
 from plyrwan.frames.header import MHDR as MHDR
+from plyrwan.frames.join import JoinAccept as JoinAccept
+from plyrwan.frames.join import JoinAcceptPayload as JoinAcceptPayload
+from plyrwan.frames.join import JoinRequest as JoinRequest
 from plyrwan.frames.phy import PHYPayload as PHYPayload

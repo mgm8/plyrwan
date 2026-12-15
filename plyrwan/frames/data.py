@@ -23,7 +23,7 @@
 
 from dataclasses import dataclass, field
 
-from plyrwan.frames._wire import _wire_bytes
+from plyrwan.frames._wire import _unsigned, _wire_bytes
 from plyrwan.frames.header import MHDR
 from plyrwan.frames.phy import PHYPayload
 from plyrwan.protocol import (
@@ -37,13 +37,6 @@ from plyrwan.protocol import (
     MType,
     ProtocolVersion,
 )
-
-
-def _unsigned(value: int, maximum: int, name: str) -> None:
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise TypeError(f"{name} must be an integer")
-    if not 0 <= value <= maximum:
-        raise ValueError(f"{name} must be between 0 and {maximum}")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
