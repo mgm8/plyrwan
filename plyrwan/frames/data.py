@@ -23,7 +23,12 @@
 
 from dataclasses import dataclass, field
 
-from plyrwan.frames._wire import _unsigned, _wire_bytes
+from plyrwan.exceptions import (
+    FrameLengthError,
+    InvalidFieldError,
+    InvalidInputTypeError,
+)
+from plyrwan.frames._wire import _mic_bytes, _unsigned, _wire_bytes
 from plyrwan.frames.header import MHDR
 from plyrwan.frames.phy import PHYPayload
 from plyrwan.protocol import (
@@ -31,7 +36,6 @@ from plyrwan.protocol import (
     FCNT_SIZE,
     FCTRL_SIZE,
     MAX_FOPTS_SIZE,
-    MIC_SIZE,
     MIN_FHDR_SIZE,
     Direction,
     MType,
@@ -64,14 +68,14 @@ class FHDR:
         object.__setattr__(self, "version", ProtocolVersion(self.version))
         object.__setattr__(self, "fopts", _wire_bytes(self.fopts))
         if len(self.fopts) > MAX_FOPTS_SIZE:
-            raise ValueError("FOpts exceeds 15 octets")
+            raise FrameLengthError("FOpts exceeds 15 octets")
         flags = (self.adr, self.ack, self.adr_ack_req, self.class_b, self.f_pending)
         if not all(isinstance(flag, bool) for flag in flags):
-            raise TypeError("FCtrl flags must be booleans")
+            raise InvalidInputTypeError("FCtrl flags must be booleans")
         if self.direction is Direction.UPLINK and self.f_pending:
-            raise ValueError("FPending is a downlink flag")
+            raise InvalidFieldError("FPending is a downlink flag")
         if self.direction is Direction.DOWNLINK and (self.adr_ack_req or self.class_b):
-            raise ValueError("ADRACKReq and ClassB are uplink flags")
+            raise InvalidFieldError("ADRACKReq and ClassB are uplink flags")
 
     @property
     def fopts_len(self) -> int:
@@ -87,15 +91,19 @@ class FHDR:
 
     @classmethod
     def _read_prefix(
-        cls, wire: bytes, direction: Direction, version: str
+        cls, wire: bytes, direction: Direction, version: str, strict: bool
     ) -> tuple["FHDR", int]:
         if len(wire) < MIN_FHDR_SIZE:
-            raise ValueError("Truncated fixed FHDR fields")
+            raise FrameLengthError("Truncated fixed FHDR fields")
         fctrl = wire[DEV_ADDR_SIZE]
         end = MIN_FHDR_SIZE + (fctrl & 0x0F)
         if end > len(wire):
-            raise ValueError("Truncated FOpts")
+            raise FrameLengthError("Truncated FOpts")
         uplink = direction == Direction.UPLINK
+        if not isinstance(strict, bool):
+            raise InvalidInputTypeError("strict must be a boolean")
+        if strict and not uplink and fctrl & 0x40:
+            raise InvalidFieldError("RFU must be zero in downlink FCtrl")
         header = cls(
             dev_addr=int.from_bytes(wire[:DEV_ADDR_SIZE], "little"),
             fcnt=int.from_bytes(
@@ -116,13 +124,18 @@ class FHDR:
 
     @classmethod
     def from_bytes(
-        cls, data: bytes | bytearray | memoryview, *, direction: Direction, version: str
+        cls,
+        data: bytes | bytearray | memoryview,
+        *,
+        direction: Direction,
+        version: str,
+        strict: bool = False,
     ) -> "FHDR":
         """Read exactly one FHDR, including the FOpts declared by FCtrl."""
         wire = _wire_bytes(data)
-        header, end = cls._read_prefix(wire, direction, version)
+        header, end = cls._read_prefix(wire, direction, version, strict)
         if end != len(wire):
-            raise ValueError("Unexpected octets after FHDR")
+            raise FrameLengthError("Unexpected octets after FHDR")
         return header
 
     def to_bytes(self) -> bytes:
@@ -146,23 +159,28 @@ class MACPayload:
     def __post_init__(self) -> None:
         """Validate port presence and MAC command transport (section 4.3.1.6)."""
         if not isinstance(self.fhdr, FHDR):
-            raise TypeError("Expected an FHDR")
+            raise InvalidInputTypeError("Expected an FHDR")
         object.__setattr__(self, "frm_payload", _wire_bytes(self.frm_payload))
         if self.fport is None:
             if self.frm_payload:
-                raise ValueError("FRMPayload requires FPort")
+                raise InvalidFieldError("FRMPayload requires FPort")
         else:
             _unsigned(self.fport, 255, "FPort")
             if self.fport == 0 and self.fhdr.fopts:
-                raise ValueError("FPort zero cannot accompany FOpts")
+                raise InvalidFieldError("FPort zero cannot accompany FOpts")
 
     @classmethod
     def from_bytes(
-        cls, data: bytes | bytearray | memoryview, *, direction: Direction, version: str
+        cls,
+        data: bytes | bytearray | memoryview,
+        *,
+        direction: Direction,
+        version: str,
+        strict: bool = False,
     ) -> "MACPayload":
         """Read a data MACPayload starting at DevAddr and ending before the MIC."""
         wire = _wire_bytes(data)
-        header, end = FHDR._read_prefix(wire, direction, version)
+        header, end = FHDR._read_prefix(wire, direction, version, strict)
         if end == len(wire):
             return cls(header)
         return cls(header, wire[end], wire[end + 1 :])
@@ -178,7 +196,7 @@ def _data_direction(mtype: MType) -> Direction:
         return Direction.UPLINK
     if mtype in (MType.UNCONFIRMED_DATA_DOWN, MType.CONFIRMED_DATA_DOWN):
         return Direction.DOWNLINK
-    raise ValueError("Expected a data message type")
+    raise InvalidFieldError("Expected a data message type")
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,16 +212,13 @@ class DataFrame:
         if not isinstance(self.mhdr, MHDR) or not isinstance(
             self.mac_payload, MACPayload
         ):
-            raise TypeError("Expected an MHDR and a MACPayload")
+            raise InvalidInputTypeError("Expected an MHDR and a MACPayload")
         fhdr = self.mac_payload.fhdr
         if self.direction is not fhdr.direction:
-            raise ValueError("FHDR direction conflicts with MHDR message type")
+            raise InvalidFieldError("FHDR direction conflicts with MHDR message type")
         if self.mhdr.version != fhdr.version:
-            raise ValueError("MHDR and FHDR protocol revisions differ")
-        mic = _wire_bytes(self.mic)
-        if len(mic) != MIC_SIZE:
-            raise ValueError("Expected a four-octet MIC")
-        object.__setattr__(self, "mic", mic)
+            raise InvalidFieldError("MHDR and FHDR protocol revisions differ")
+        object.__setattr__(self, "mic", _mic_bytes(self.mic))
 
     @property
     def direction(self) -> Direction:
@@ -217,14 +232,14 @@ class DataFrame:
 
     @classmethod
     def from_bytes(
-        cls, data: bytes | bytearray | memoryview, *, version: str
+        cls, data: bytes | bytearray | memoryview, *, version: str, strict: bool = False
     ) -> "DataFrame":
         """Read a wire frame using its message type to interpret the MACPayload."""
-        phy = PHYPayload.from_bytes(data, version=version)
+        phy = PHYPayload.from_bytes(data, version=version, strict=strict)
         direction = _data_direction(phy.mtype)
-        mhdr = MHDR.from_bytes(bytes([phy.mhdr]), version=phy.version, strict=False)
+        mhdr = MHDR.from_bytes(bytes([phy.mhdr]), version=phy.version, strict=strict)
         payload = MACPayload.from_bytes(
-            phy.body, direction=direction, version=phy.version
+            phy.body, direction=direction, version=phy.version, strict=strict
         )
         assert phy.mic is not None  # PHYPayload requires a visible MIC for data frames.
         return cls(mhdr, payload, phy.mic)

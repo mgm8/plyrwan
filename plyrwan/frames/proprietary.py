@@ -43,10 +43,10 @@ class ProprietaryFrame:
 
     @classmethod
     def from_bytes(
-        cls, data: bytes | bytearray | memoryview, *, version: str
+        cls, data: bytes | bytearray | memoryview, *, version: str, strict: bool = False
     ) -> "ProprietaryFrame":
         """Read a proprietary frame, including any vendor-defined trailer."""
-        mhdr, phy = _read_frame(data, version, MType.PROPRIETARY)
+        mhdr, phy = _read_frame(data, version, MType.PROPRIETARY, strict)
         return cls(mhdr, phy.body)
 
     def to_bytes(self) -> bytes:

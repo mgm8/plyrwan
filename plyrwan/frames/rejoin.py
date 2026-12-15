@@ -24,10 +24,15 @@
 from dataclasses import dataclass
 from struct import Struct
 
-from plyrwan.frames._wire import _unsigned, _wire_bytes
+from plyrwan.exceptions import (
+    FrameLengthError,
+    InvalidFieldError,
+    UnsupportedProtocolError,
+)
+from plyrwan.frames._wire import _mic_bytes, _unsigned
 from plyrwan.frames.header import MHDR
 from plyrwan.frames.phy import _check_header, _read_frame
-from plyrwan.protocol import MIC_SIZE, MType
+from plyrwan.protocol import MType
 
 # DevEUI and RJcount follow the subtype-specific identifier in all three layouts.
 _DEVICE_COUNTER = Struct("<QH")
@@ -39,7 +44,7 @@ def _identifier_size(rejoin_type: int) -> int:
         return 3
     if rejoin_type == 1:
         return 8
-    raise ValueError(f"Unsupported RejoinType: {rejoin_type}")
+    raise UnsupportedProtocolError(f"Unsupported RejoinType: {rejoin_type}")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -60,33 +65,30 @@ class RejoinRequest:
         _identifier_size(self.rejoin_type)
         if self.rejoin_type == 1:
             if self.join_eui is None or self.net_id is not None:
-                raise ValueError(
+                raise InvalidFieldError(
                     "Rejoin type 1 requires only JoinEUI as its identifier"
                 )
             _unsigned(self.join_eui, 2**64 - 1, "JoinEUI")
         else:
             if self.net_id is None or self.join_eui is not None:
-                raise ValueError(
+                raise InvalidFieldError(
                     "Rejoin types 0 and 2 require only NetID as their identifier"
                 )
             _unsigned(self.net_id, 0xFFFFFF, "NetID")
         _unsigned(self.dev_eui, 2**64 - 1, "DevEUI")
         _unsigned(self.rj_count, 0xFFFF, "RJcount")
-        mic = _wire_bytes(self.mic)
-        if len(mic) != MIC_SIZE:
-            raise ValueError("Expected a four-octet MIC")
-        object.__setattr__(self, "mic", mic)
+        object.__setattr__(self, "mic", _mic_bytes(self.mic))
 
     @classmethod
     def from_bytes(
-        cls, data: bytes | bytearray | memoryview, *, version: str
+        cls, data: bytes | bytearray | memoryview, *, version: str, strict: bool = False
     ) -> "RejoinRequest":
         """Decode a complete LoRaWAN 1.1 Rejoin Request using its subtype."""
-        mhdr, phy = _read_frame(data, version, MType.REJOIN_REQUEST)
+        mhdr, phy = _read_frame(data, version, MType.REJOIN_REQUEST, strict)
         subtype = phy.body[0]
         end = 1 + _identifier_size(subtype)
         if len(phy.body) != end + _DEVICE_COUNTER.size:
-            raise ValueError(f"Invalid body length for Rejoin type {subtype}")
+            raise FrameLengthError(f"Invalid body length for Rejoin type {subtype}")
         identifier = int.from_bytes(phy.body[1:end], "little")
         dev_eui, count = _DEVICE_COUNTER.unpack_from(phy.body, end)
         assert phy.mic is not None  # PHYPayload validates the Rejoin Request envelope.
