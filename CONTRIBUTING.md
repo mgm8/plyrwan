@@ -32,5 +32,11 @@ and rerun the check. To run the tests with coverage, show the lines missed
 in `plyrwan`, and write the same XML report as CI, use the following command.
 
 ```sh
-python -m pytest tests/ --cov=plyrwan --cov-report=term-missing --cov-report=xml:coverage.xml
+python -m pytest tests/ --cov=plyrwan --cov-fail-under=80 --cov-report=term-missing --cov-report=xml:coverage.xml
 ```
+
+## Publish a release
+
+Maintainers approve a new version by merging the Release Please pull request
+into `main`. For GitHub and PyPI setup, tag validation, and publication checks,
+see [Publish a release](docs/development.rst#publish-a-release) in the developer guide.

@@ -20,7 +20,7 @@
 
 ## Overview
 
-> TODO
+PLyRWAN is an open-source Python library for constructing, parsing, and inspecting LoRaWAN packets without requiring radio hardware. It supports LoRaWAN 1.0.4 and 1.1, preserving encrypted payloads and transmitted Message Integrity Codes (MICs) for accurate packet-level analysis. The protocol version must be explicitly specified when decoding raw packet data.
 
 ## Dependencies
 
@@ -28,7 +28,11 @@
 
 ## Installing
 
-This library can be installed directly from the source files:
+This library can be installed directly from the PyPi repository:
+
+* ```pip install plyrwan```
+
+It can also be installed from the source files:
 
 * ```python -m pip install .```
 
