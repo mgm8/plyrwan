@@ -23,25 +23,17 @@
 
 from dataclasses import dataclass
 
+from plyrwan.frames._wire import _wire_bytes
 from plyrwan.frames.header import MHDR
 from plyrwan.protocol import (
-    DEV_ADDR_SIZE,
-    FCNT_SIZE,
-    FCTRL_SIZE,
     MHDR_SIZE,
     MIC_SIZE,
+    MIN_FHDR_SIZE,
     MType,
     ProtocolVersion,
 )
 
-_MIN_DATA_BODY = DEV_ADDR_SIZE + FCTRL_SIZE + FCNT_SIZE
 _OPAQUE_TAIL = (MType.JOIN_ACCEPT, MType.PROPRIETARY)
-
-
-def _wire_bytes(value: bytes | bytearray | memoryview) -> bytes:
-    if not isinstance(value, (bytes, bytearray, memoryview)):
-        raise TypeError("Expected bytes, bytearray, or memoryview")
-    return bytes(value)
 
 
 def _message_type(mhdr: int, version: ProtocolVersion) -> MType:
@@ -92,7 +84,7 @@ class PHYPayload:
         elif mtype is MType.REJOIN_REQUEST:
             if len(body_bytes) not in (14, 19):
                 raise ValueError("Rejoin Request requires a 14- or 19-octet body")
-        elif mtype is not MType.PROPRIETARY and len(body_bytes) < _MIN_DATA_BODY:
+        elif mtype is not MType.PROPRIETARY and len(body_bytes) < MIN_FHDR_SIZE:
             raise ValueError("Data frame is too short for the mandatory FHDR fields")
 
         object.__setattr__(self, "mhdr", mhdr)
