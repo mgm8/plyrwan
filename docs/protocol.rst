@@ -146,6 +146,50 @@ Parsing preserves ciphertext and the supplied MIC. Structural validation
 requires no keys and leaves authentication to the caller. Invalid frame
 types, inconsistent components, and truncated fields raise ``ValueError``.
 
+Join Request and Join Accept
+----------------------------
+
+Supply the revision explicitly when decoding a join frame. In LoRaWAN 1.0.4
+and 1.1, the Join Request carries JoinEUI (historically AppEUI), DevEUI and
+DevNonce in little-endian order. Supply the four MIC octets in wire order.
+These codecs preserve the MIC and leave verification to the caller.
+
+>>> from plyrwan.frames import JoinRequest, JoinAccept, JoinAcceptPayload
+>>> request = JoinRequest(MHDR(MType.JOIN_REQUEST, version="1.0.4"),
+...                       0x0102030405060708, 0x1122334455667788,
+...                       0x1234, bytes.fromhex("aabbccdd"))
+>>> request.to_bytes().hex()
+'00080706050403020188776655443322113412aabbccdd'
+>>> JoinRequest.from_bytes(request.to_bytes(), version="1.0.4").dev_nonce
+4660
+
+For an on-air Join Accept, pass the entire ciphertext, including the encrypted
+MIC. The following example uses a synthetic 16-octet block. A frame carrying
+a CFList has 32 ciphertext octets.
+
+>>> wire = bytes.fromhex("20 00112233445566778899aabbccddeeff")
+>>> accept = JoinAccept.from_bytes(wire, version="1.1")
+>>> JoinAccept(accept.mhdr, accept.ciphertext).to_bytes() == wire
+True
+
+Use ``JoinAcceptPayload`` with the 12 or 28 plaintext octets between MHDR and
+MIC. The caller supplies plaintext separately. The ``net_id`` attribute
+represents NetID in 1.0.4 and Home_NetID in 1.1. The optional ``cf_list``
+holds 16 raw regional parameter octets and defaults to empty bytes.
+
+>>> fields = JoinAcceptPayload.from_bytes(bytes.fromhex("030201 665544 efcdab89 a5 03"),
+...                                       version="1.1")
+>>> fields.opt_neg, fields.rx1_dr_offset, fields.rx2_data_rate
+(True, 2, 5)
+
+Bit 7 of DLSettings carries OptNeg in 1.1. For 1.0.4, supply zero in
+this reserved bit and expect ``opt_neg`` to return ``None``. The codec accepts
+RXDelay codes 0 through 15. See the DLSettings layouts in
+`TS001-1.0.4 §6.2.6
+<https://read.uberflip.com/i/1428395-ts001-1-0-4-lorawan-l2-1-0-4-specification/46>`_
+and `LoRaWAN 1.1 §6.2
+<https://read.uberflip.com/i/1428365-lorawan-specification-v1-1/53>`_.
+
 Cryptography
 ------------
 
