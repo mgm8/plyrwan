@@ -136,3 +136,16 @@ def test_invalid_components() -> None:
         replace(payload, rx_delay=0x10)
     with pytest.raises(ValueError):
         replace(payload, cf_list=bytes(15))
+
+
+def test_published_join_accept() -> None:
+    """Keep the entire published ciphertext, including the encrypted MIC."""
+    # brocaar/lorawan phypayload_test.go, encrypted Join Accept vector.
+    # https://github.com/brocaar/lorawan/blob/master/phypayload_test.go
+    wire = bytes.fromhex("20493eeb51fba2116f810edb3742975142")
+    frame = JoinAccept(
+        MHDR(MType.JOIN_ACCEPT, version="1.0.4"),
+        bytes.fromhex("493eeb51fba2116f810edb3742975142"),
+    )
+    assert frame.to_bytes() == wire
+    assert JoinAccept.from_bytes(wire, version="1.0.4") == frame

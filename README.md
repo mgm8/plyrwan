@@ -20,7 +20,13 @@
 
 ## Overview
 
-> TODO
+PLyRWAN constructs and inspects LoRaWAN 1.0.4 and 1.1 packets without radio
+hardware. It preserves ciphertext and the transmitted MIC for structural
+inspection. Supply the revision when decoding bytes.
+
+After installation, run `python examples/example_frame_codec.py` from the repository
+root to construct a reference uplink and inspect its address, counter and port.
+See the [codec guide](docs/protocol.rst) and [compatibility matrix](docs/codec-validation.rst).
 
 ## Dependencies
 

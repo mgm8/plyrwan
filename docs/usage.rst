@@ -11,43 +11,25 @@
 Usage
 =====
 
-Check the installed package
+Build and inspect an uplink
 ---------------------------
 
-After :doc:`installation`, the current public package attribute
-``plyrwan.__version__`` returns the library version as a string.
+After :doc:`installation`, run this example from the repository root.
+It constructs an unconfirmed uplink using the ciphertext and MIC from the
+published lora-packet example, checks the transmitted bytes, then reads
+the address, counter and port. Supply the revision from the device context.
+The structural codec preserves the supplied MIC without verifying it.
 
-.. code-block:: python
+.. code-block:: console
 
-   import plyrwan
+   $ python examples/example_frame_codec.py
+   40f17dbe4900020001954378762b11ff0d
+   DevAddr=0x49be7df1 FCnt=2 FPort=1
 
-   print(plyrwan.__version__)
+.. literalinclude:: ../examples/example_frame_codec.py
+   :language: python
+   :start-at: from plyrwan.frames
 
-Planned workflows
------------------
-
-The examples below describe inputs and expected results for features under
-development. For the available PHYPayload codec and a working example, see :doc:`protocol`.
-
-Inspect a captured uplink
-   Start with the captured PHYPayload bytes and the applicable revision.
-   The decoder should identify the frame type and display field boundaries,
-   the device address, and the transmitted counter field. Without session
-   keys, encrypted fields remain opaque and MIC verification is unavailable.
-   With the required keys and session context, the analyzer can verify
-   integrity and recover the plaintext payload. Diagnostics should identify
-   malformed fields and support capture import and export, including PCAP
-   where applicable.
-Generate a packet
-   Supply a message type, fields, and revision. For a data uplink, provide
-   the session context, frame counter, port, and payload. The encoder should
-   validate field ranges and payload length, apply the selected cryptographic
-   rules, and emit the PHYPayload bytes for a transport or a test vector.
-Follow a simulated uplink
-   Configure a Class A device, virtual gateway, and Network Server with a
-   common regional plan. After activation, the device sends an uplink and
-   opens its receive windows. The gateway forwards the bytes and reception
-   metadata. The Network Server validates the frame, delivers the application
-   data to the Application Server, and can schedule a downlink through the
-   gateway. An SDR experiment would replace the virtual radio adapter while
-   reusing the packet-processing path.
+See :doc:`protocol` for join messages, data in either direction, proprietary
+frames, serialization and error handling. See :doc:`overview` for planned
+device, network and radio integrations.

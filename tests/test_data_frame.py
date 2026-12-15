@@ -24,6 +24,7 @@
 
 import pytest
 
+from plyrwan.exceptions import FrameLengthError
 from plyrwan.frames import FHDR, MHDR, DataFrame, MACPayload
 from plyrwan.protocol import Direction, MType, ProtocolVersion
 
@@ -160,3 +161,27 @@ def test_inconsistent_components() -> None:
             DataFrame(header, payload, bytes(length))
     with pytest.raises(TypeError):
         DataFrame(header, b"", bytes(4))  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("version", list(ProtocolVersion))
+def test_maximum_options_at_mic_boundary(version: ProtocolVersion) -> None:
+    """Decode 15 FOpts octets ending at the MIC, per section 4.3.1."""
+    # Synthetic layout: MHDR | DevAddr | FCtrl | FCnt | FOpts | MIC.
+    wire = bytes.fromhex("40 04030201 0f ffff 000102030405060708090a0b0c0d0e deadbeef")
+    header = FHDR(
+        dev_addr=0x01020304,
+        fcnt=65535,
+        direction=Direction.UPLINK,
+        version=version,
+        fopts=bytes(range(15)),
+    )
+    frame = DataFrame(
+        MHDR(MType.UNCONFIRMED_DATA_UP, version=version),
+        MACPayload(header),
+        bytes.fromhex("deadbeef"),
+    )
+    assert frame.to_bytes() == wire
+    assert DataFrame.from_bytes(wire, version=version) == frame
+    # Remove the last option while preserving the full MIC.
+    with pytest.raises(FrameLengthError, match="FOpts"):
+        DataFrame.from_bytes(wire[:-5] + wire[-4:], version=version)
