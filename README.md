@@ -5,8 +5,8 @@
 <a href="https://pypi.org/project/plyrwan/">
     <img src="https://img.shields.io/pypi/v/plyrwan?style=for-the-badge">
 </a>
-<a href="https://doi.org/10.5281/zenodo.23409360">
-    <img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.18202697-blue?style=for-the-badge">
+<a href="https://doi.org/10.5281/zenodo.25243451">
+    <img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25243451-blue?style=for-the-badge">
 </a>
 <a href="https://pypi.org/project/plyrwan/">
     <img src="https://img.shields.io/pypi/pyversions/plyrwan?style=for-the-badge">
@@ -60,11 +60,11 @@ If you use PLyRWAN in your academic work or project, you can cite it:
 @misc{marcelino2026,
     author       = {Marcelino, Gabriel Mariano},
     title        = {PLyRWAN},
-    month        = dez,
+    month        = dec,
     year         = 2026,
     howpublished = {Zenodo},
-    doi          = {},
-    url          = {},
+    doi          = {10.5281/zenodo.25243452},
+    url          = {https://doi.org/10.5281/zenodo.25243452}
 }
 ```
 
